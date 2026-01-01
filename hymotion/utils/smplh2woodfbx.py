@@ -4,10 +4,26 @@ import shutil
 import tempfile
 from typing import Dict, Optional
 
-import fbx
 import numpy as np
 import torch
 from transforms3d.euler import mat2euler
+
+try:
+    import fbx
+    FBX_AVAILABLE = True
+except ImportError:
+    fbx = None
+    FBX_AVAILABLE = False
+
+
+def _check_fbx_available():
+    """Raise an informative error if FBX SDK is not available."""
+    if not FBX_AVAILABLE:
+        raise ImportError(
+            "fbxsdkpy is not installed. FBX export requires the fbxsdkpy package, "
+            "which only supports Linux. Install it with: pip install fbxsdkpy==2020.1.post2 "
+            "(requires the --extra-index-url from requirements.txt)"
+        )
 
 from .geometry import angle_axis_to_rotation_matrix, rot6d_to_rotation_matrix, rotation_matrix_to_angle_axis
 
@@ -94,6 +110,7 @@ SMPLH_TO_LOWERCASE_MAPPING = {
 
 def _loadFbxScene(fbxManager, filepath):
     """Load an FBX file into a scene"""
+    _check_fbx_available()
     importer = fbx.FbxImporter.Create(fbxManager, "")
 
     if not importer.Initialize(filepath, -1, fbxManager.GetIOSettings()):
@@ -360,6 +377,8 @@ def _convert_smplh_to_woodfbx(
     Returns:
         bool: True if successful
     """
+    _check_fbx_available()
+
     # Prepare poses data
     poses = npz_data["poses"]
     if isinstance(poses, np.ndarray):
@@ -504,6 +523,7 @@ class SMPLH2WoodFBX:
 
     def _analyze_template(self):
         """Analyze the template FBX file to detect available skeleton nodes"""
+        _check_fbx_available()
         fbxManager = fbx.FbxManager.Create()
         ios = fbx.FbxIOSettings.Create(fbxManager, fbx.IOSROOT)
         fbxManager.SetIOSettings(ios)
