@@ -174,6 +174,45 @@ APP_CSS = """
     display:flex !important; flex-direction:column !important;
     }
 
+    .motion-viewer{
+    position:relative !important;
+    width:100% !important;
+    height:100% !important;
+    }
+
+    .fullscreen-toggle{
+    position:absolute !important;
+    top:12px !important;
+    right:12px !important;
+    z-index:2 !important;
+    border:none !important;
+    border-radius:8px !important;
+    padding:8px 12px !important;
+    font-weight:600 !important;
+    color:#fff !important;
+    background:rgba(17,24,39,.85) !important;
+    box-shadow:0 4px 15px rgba(0,0,0,.2) !important;
+    cursor:pointer !important;
+    }
+
+    .fullscreen-toggle:hover{
+    background:rgba(17,24,39,1) !important;
+    }
+
+    .motion-viewer:fullscreen,
+    .motion-viewer:fullscreen iframe{
+    width:100% !important;
+    height:100% !important;
+    border-radius:0 !important;
+    }
+
+    .motion-viewer:-webkit-full-screen,
+    .motion-viewer:-webkit-full-screen iframe{
+    width:100% !important;
+    height:100% !important;
+    border-radius:0 !important;
+    }
+
     .flask-display iframe{
     width:100% !important; flex:1 !important; min-height:750px !important;
     border:none !important; border-radius:10px !important; display:block !important;
@@ -238,6 +277,25 @@ FOOTER_MD = "*This is a Beta version, any issues or feedback are welcome!*"
 PLACEHOLDER_SCENE_TEMPLATE = osp.join(osp.dirname(__file__), "..", "..", "scripts/gradio/templates/placeholder_scene.html")
 
 
+def wrap_motion_html(html_content: str) -> str:
+    escaped_html = html_content.replace('"', "&quot;")
+    return f"""
+        <div class="motion-viewer">
+            <button
+                class="fullscreen-toggle"
+                onclick="(function(btn){{var wrap=btn.closest('.motion-viewer');if(!wrap){{return;}}var target=wrap.querySelector('iframe')||wrap; if(document.fullscreenElement){{document.exitFullscreen();}}else if(target.requestFullscreen){{target.requestFullscreen();}}else if(target.webkitRequestFullscreen){{target.webkitRequestFullscreen();}}else if(target.msRequestFullscreen){{target.msRequestFullscreen();}}}})(this)"
+            >
+                Full Screen
+            </button>
+            <iframe
+                srcdoc="{escaped_html}"
+                width="100%"
+                height="750px"
+                style="border: none; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1);"
+            ></iframe>
+        </div>
+    """
+
 
 def get_placeholder_html() -> str:
     """
@@ -247,17 +305,7 @@ def get_placeholder_html() -> str:
     try:
         with open(PLACEHOLDER_SCENE_TEMPLATE, "r", encoding="utf-8") as f:
             html_content = f.read()
-        # Escape HTML content for srcdoc attribute
-        escaped_html = html_content.replace('"', '&quot;')
-        iframe_html = f'''
-            <iframe
-                srcdoc="{escaped_html}"
-                width="100%"
-                height="750px"
-                style="border: none; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1);"
-            ></iframe>
-        '''
-        return iframe_html
+        return wrap_motion_html(html_content)
     except Exception as e:
         print(f">>> Failed to load placeholder scene HTML: {e}")
         # Fallback to simple placeholder

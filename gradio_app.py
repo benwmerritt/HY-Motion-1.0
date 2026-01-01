@@ -11,7 +11,7 @@ from typing import List, Optional, Tuple, Union
 import gradio as gr
 from hymotion.utils.gradio_runtime import ModelInference
 from hymotion.utils.gradio_utils import try_to_download_model, try_to_download_text_encoder
-from hymotion.utils.gradio_css import get_placeholder_html, APP_CSS, HEADER_BASE_MD, FOOTER_MD
+from hymotion.utils.gradio_css import get_placeholder_html, wrap_motion_html, APP_CSS, HEADER_BASE_MD, FOOTER_MD
 
 # Import spaces for Hugging Face Zero GPU support
 import spaces
@@ -111,18 +111,7 @@ def generate_motion_func(
             output_dir=output_dir,
         )
         print(f"Running inference...after gpu_inference_wrapper")
-        # Escape HTML content for srcdoc attribute
-        escaped_html = html_content.replace('"', "&quot;")
-        # Return iframe with srcdoc - directly embed HTML content
-        iframe_html = f"""
-            <iframe
-                srcdoc="{escaped_html}"
-                width="100%"
-                height="750px"
-                style="border: none; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1);"
-            ></iframe>
-        """
-        return iframe_html, fbx_files
+        return wrap_motion_html(html_content), fbx_files
     except Exception as e:
         print(f"\t>>> Motion generation failed: {e}")
         return (
